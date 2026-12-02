@@ -1,0 +1,11 @@
+instr := input().trim map ({'r': 0, 'o': 1, 'y': 2, 'g': 3, 'b': 4, 'v': 5 }!!);
+instr = ([0,5,4,3,2,1] map \v -> (instr count v) ** [v]).flatten;
+
+pos := 0; # red
+steps := 0;
+for (i <- instr) (
+  need := i - pos + (if (pos >= i) 6 else 0);
+  steps += need;
+  pos = (pos+need)%6; 
+);
+print(steps)
