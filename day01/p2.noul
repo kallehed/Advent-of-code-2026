@@ -1,0 +1,4 @@
+a := read().trim split "\n" map int;
+b := for (aa <- a) yield aa: 0;
+for (aa <- a) b[aa] += 1;
+(for (k, v <<- b) yield [k,v]) sort_on second take 3 map first then product
