@@ -1,0 +1,11 @@
+m := read().trim split "\n" map \l -> l map \c -> if(c==".") 0 else 1;
+s := 0; 
+for (i <- 0 til m.len - 1)
+  for (j <- 0 til m[i].len - 1) 
+    if (m[i][j]) 
+      # first look down, and this will also cover looking right
+      for (j_back <- 0 to j) 
+        for (ii <- i+1 til m.len)
+          if (j +ii - i < m[i].len and i+j_back < m.len and ii+j_back < m.len and m[ii][j-j_back] and m[i+j_back][j+ii-i] and m[ii+j_back][j+ii-i-j_back])
+            s += 1;
+print(s);
