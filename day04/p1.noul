@@ -1,0 +1,23 @@
+instr := read().trim split '\n' map \l -> l map ({'r': 0, 'o': 1, 'y': 2, 'g': 3, 'b': 4, 'v': 5, '?': 69 }!!);
+total := 0;
+for (l <- instr) (
+  # generate all possible codes, and then for each one, find the minimum code that repeats
+  # Or no: first try len 1 codes and see if any of them work
+  # No, iterate over len 1,2,3,4,5,6,7, ... and see if all segments 'match', or could be made to match, and have a 
+  # sort of lattice YES, so that if we first reach '?' then that one is still undefined but could be later!
+  # if none work, then l.len is needed
+  for (i <- 1 til l.len) (
+    arr := 69 .* i;
+    for (j <- 0 til l.len by i) 
+      # match
+      for (k <- j til (l.len min j+i)) (
+        arr_elem := arr[k - j];
+        if (arr_elem == 69) arr[k - j] = l[k]
+        else if (l[k] != 69 and l[k] != arr_elem) break break continue;
+      );
+    total += arr.len;
+    break continue;
+  );
+  total += l.len;
+);
+total

@@ -1,0 +1,18 @@
+instr := read().trim reject (=="\n") split '\n' map \l -> l map ({'r': 0, 'o': 1, 'y': 2, 'g': 3, 'b': 4, 'v': 5, '?': 69 }!!);
+total := 0;
+for (l <- instr) (
+  for (i <- 1 til l.len) (
+    arr := 69 .* i;
+    for (j <- 0 til l.len by i) (
+      for (k <- j til (l.len min j+i)) (
+        arr_elem := arr[k - j];
+        if (arr_elem == 69) arr[k - j] = l[k]
+        else if (l[k] != 69 and l[k] != arr_elem) break break continue;
+      );
+    );
+    total += arr.len;
+    break continue;
+  );
+  total += l.len;
+);
+total
