@@ -1,0 +1,21 @@
+visited := {0};
+newest := {0};
+while (true) (
+  got_here := {};
+  for (n <- newest) (
+    nn := [n*7, n*8, n//10, n.str replace "0" with "1" then int, n.str replace "1" with "9" then int, n * 10 + 8, n//2, n * 10 + 9];
+    # octal
+    o := "";
+    while (n > 0) (
+      o = (n % 8) $ o;
+      n = n//8;
+    );
+    if (o == "") o = "0";
+    nn = nn +. o.int;
+    for (s <- nn; if s <= 9999 and not (s in visited)) got_here[s] = null;
+  );
+  if (got_here.len == 0) break;
+  for (s <- got_here) visited[s] = null;
+  newest = got_here;
+);
+visited.sum
