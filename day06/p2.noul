@@ -1,0 +1,92 @@
+
+
+
+# surely the middle-most grid member has the lowest expected-value closeness to any other? 
+# or no, it has the lowest MAXIMUM distance to any other, while all others have a larger
+# maximum distance. So perform greedy BFS on all points until we reach the one with smallest max distance.
+
+adj := (read().trim split "\n" map \l -> switch(l split "-") case [f,s] -> [f.int, s split "," map int]).dict;
+# fix other way too...
+fadj := adj;
+for (k,v <<- fadj) (
+  print(k,v);
+  for (vv <- v) (
+    if (not (vv in adj)) adj[vv] = [k]
+    else adj[vv] = adj[vv] +. k;
+  );
+);
+
+# for each node, do BFS
+node_max_dist := {};
+node_dist_to := {};
+for (n <- adj.keys) (
+  print(n);
+  visited := {n};
+  node_dist_to[n] = {n: 0};
+  new := {n};
+  ii := for (i <- 0 to 1000000) (
+    newnew := {};
+    for (o <- new) (
+      for (oo <- adj[o]; if not (oo in visited)) (visited[oo] = null;newnew[oo]=null);
+    );
+    if (newnew.len == 0) break i;
+    for (nn <- newnew) node_dist_to[n][nn] = i+1;
+    new = newnew;
+  );
+  node_max_dist[n] = ii
+);
+#print("max dists:", node_max_dist);
+#print("all dists:", node_dist_to);
+ 
+# identify corners (they have max dist)
+max_dist := node_max_dist.values.max;
+corners := for (k,v <<- node_max_dist; if v==max_dist) yield k;
+print("corners:", corners);
+x := corners[0];
+y := corners[(([[1, node_dist_to[corners[0]][corners[1]]], [2,node_dist_to[corners[0]][corners[2]]], [3, node_dist_to[corners[0]][corners[3]]]] sort_on \[i, l] -> l) take 1 then first then first)];
+print("x,y:",x,y, "dist:", node_dist_to[x][y]);
+# find line inbetween x and y
+line := [x];
+grid := ((-1) .* (node_dist_to[x][y]+1)) .* (node_dist_to[x][y]+1);
+for (i <- 0 til 100000) (
+  n := line.last;
+  # assign (0,0) to x and (40, 0) to y
+  grid[0][i] = n;
+  if (n == y) break;
+  next := adj[n] filter (\a -> adj[a].len <= 3) sort_on (\a -> node_dist_to[a][y]) then first;
+  line = line +. next;
+);
+print(line);
+print(grid);
+# we have our own coordinate system here ---, now this sytem needs to be translated, rotated, and flipped until the 3 points are at their correct positions. 
+visited := grid[0].set;
+new := grid[0];
+i := 0;
+while (new.len > 0) (
+  newer := [];
+  print(new);
+  i += 1;
+  j := -1;
+  for (n <- new; if (j+=1) is null; nn <- adj[n]; if (not (nn in visited))) 
+    (grid[i][j] = nn; newer append= nn; visited[nn] = true;);
+  new = newer;
+);
+special := [[47,30], [29,59], [56,35]];
+solve := 2026;
+solve_pos := [-1,-1];
+for (i, row <<- grid; j, item <<- row; if item == solve) solve_pos = [i,j];
+print("solve_pos: ", solve_pos);
+
+# find light with id 1,2,3 and create equations so that Av_k + t = special_k
+res := for (i, row <<- grid; j, item <<- row; if 1 <= item <= 3) yield item: [special[item-1], [i,j]];
+
+# So hashmap from ID to [real_pos, made_up_pos]
+
+for (k,[real, up] <<- res) (
+  print("a11*" $ up[0] $ " + " $ "a12*" $ up[1] $ " + t1 = " $ real[0]);
+  print("a21*" $ up[0] $ " + " $ "a22*" $ up[1] $ " + t2 = " $ real[1]);
+);
+print("solve: a11*" $ solve_pos[0] $ " + " $ "a12*" $ solve_pos[1] $ " + t1,a21*" $ solve_pos[0] $ " + " $ "a22*" $ solve_pos[1] $ " + t2" );
+
+
+

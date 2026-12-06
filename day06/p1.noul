@@ -1,0 +1,40 @@
+
+
+# surely the middle-most grid member has the lowest expected-value closeness to any other? 
+# or no, it has the lowest MAXIMUM distance to any other, while all others have a larger
+# maximum distance. So perform greedy BFS on all points until we reach the one with smallest max distance.
+
+adj := (read().trim split "\n" map \l -> switch(l split "-") case [f,s] -> [f.int, s split "," map int]).dict;
+# fix other way too...
+fadj := adj;
+for (k,v <<- fadj) (
+  print(k,v);
+  for (vv <- v) (
+    if (not (vv in adj)) adj[vv] = [k]
+    else adj[vv] = adj[vv] +. k;
+  );
+);
+
+# for each node, do BFS
+min_max_dist := 1000000;
+middle_node := -1;
+for (n <- adj.keys) (
+  print(n);
+  visited := {n};
+  new := {n};
+  ii := for (i <- 1 to min_max_dist) (
+    newnew := {};
+    for (o <- new) (
+      for (oo <- adj[o]; if not (oo in visited)) (visited[oo] = null;newnew[oo]=null);
+    );
+    if (newnew.len == 0) break i;
+    new = newnew;
+    if (i == min_max_dist) break i;
+  );
+  if (ii < min_max_dist) (
+    min_max_dist = ii;
+    middle_node = n;
+
+  );
+);
+print(min_max_dist, middle_node);
