@@ -1,0 +1,58 @@
+# so each loc should have a formula,
+# types: "AT", pos
+# between"BW", 2 locs
+# from   "FM", offset_pos, 1 loc
+formulas := {};
+depend := {};
+# ooh... we could compute dependencies bottom-up or recursively so that we know beforehand which part to compute first::: the one without any dependencies on the others, right. 
+for (l <- read().trim split "\n") (
+  parts := l split " ";
+  head := parts[0];
+  switch (parts[2])
+    case "at" -> ( # "AT"
+      depend[head] = {}; 
+      formulas[head] = ["AT", parts[3] split "," map int];
+    )
+    case "between" -> ( # "BW"
+      depend[head] = {parts[3], parts[5]}; 
+      formulas[head] = ["BW", [parts[3], parts[5]]];
+    )
+    case _ -> ( # "FM"
+      depend[head] = {parts[4]};
+      formulas[head] = ["FM", [parts[2] split "," map int, parts[4]]];
+    )
+);
+print(depend);
+
+# compute transitive dependencies from only SHOVEL
+f := \i -> (
+  # we are at loc i, we want to give its depencies from what it depends on 
+  for (d <- depend[i]) (
+    f(d);
+    depend[i] ||= depend[d];
+  );
+);
+f("SHOVEL");
+print("NEW DEPEND:", depend);
+
+computed := {};
+
+g := \i -> (
+  # want to first compute g's dependencies first, first take ones which don't depend on any others in the depend set
+  while (depend[i] any \d -> not (d in computed)) (
+    for (d <- depend[i]; if not (d in computed)) (
+      for (d2 <- depend[d]) if ((d2 in depend[d]) and (not (d2 in computed))) break continue;
+      g(d);
+    );
+  );
+  # compute i
+  fo := formulas[i];
+  computed[i] = switch (fo[0])
+    case "AT" -> fo[1]
+    case "BW" -> [(computed[fo[1][0]][0] + computed[fo[1][1]][0])//2,(computed[fo[1][0]][1] + computed[fo[1][1]][1])//2 ]
+    case "FM" -> [ fo[1][0][0] + computed[fo[1][1]][0], fo[1][0][1] + computed[fo[1][1]][1] ];
+
+);
+
+g("SHOVEL");
+computed["SHOVEL"].print

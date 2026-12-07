@@ -1,0 +1,32 @@
+formulas := {};
+names := {};
+for (l <- read().trim split "\n") (
+  parts := l split " ";
+  head := parts[0];
+  names |.= head;
+  switch (parts[2])
+    case "at" -> ( # "AT"
+      formulas[head] = ["AT", parts[3] split "," map int];
+      print("({\"" $ head $ 0 $ "\": 1}," $ formulas[head][1][0] $ ")," );
+      print("({\"" $ head $ 1 $ "\": 1}," $ formulas[head][1][1] $ ")," );
+# ({"x": 1, "y": -1, "z": -1}, 0),  # x = y + z
+      
+    )
+    case "between" -> ( # "BW"
+      print("({\"" $ head $ 0 $ "\": 2, \"" $ parts[3] $ 0 $ "\": -1, \"" $ parts[5] $ 0 $ "\": -1}, 0)," );
+      print("({\"" $ head $ 1 $ "\": 2, \"" $ parts[3] $ 1 $ "\": -1, \"" $ parts[5] $ 1 $ "\": -1}, 0)," );
+      names |.= parts[3];
+      names |.= parts[5];
+    )
+    case _ -> ( # "FM"
+      formulas[head] = ["FM", [parts[2] split "," map int, parts[4]]];
+      print("({\"" $ head $ 0 $ "\": 1, \"" $ parts[4] $ 0 $ "\": -1}, "$ formulas[head][1][0][0] $")," );
+      print("({\"" $ head $ 1 $ "\": 1, \"" $ parts[4] $ 1 $ "\": -1}, "$ formulas[head][1][0][1] $")," );
+      names |.= parts[4];
+    )
+);
+for (y <- names)
+  (
+  print("\""$ y $ 0 $"\",") ;
+  print("\""$ y $ 1 $"\",") ;
+  )
