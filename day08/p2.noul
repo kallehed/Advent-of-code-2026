@@ -1,0 +1,34 @@
+
+
+seed := "rvjqnghc";
+start := 1239 + 100000000000000;
+length := 16;
+# go backwards.... do each char separately? 
+
+f := \at -> (
+  # first compute what STEP generated this index!
+  # we have that 
+  # if at <= seed.len: seed[at-1]
+  # otherwise look at space afterwards
+  # at-seed.len - 1, where 0 means we are in step 1, 1-2 step 2, 3-5 step 3 etc...
+  if (at <= seed.len) seed[at-1]
+  else (
+    at2 := at - seed.len - 1;
+    # so at2 =~ N(N+1)/2
+    # =>   at2 = N^2/2 + N/2
+    # =>   2*at2 = N^2 + N
+    # =>       0 = N^2 + N - 2*at2
+    # =>       N = - 1/2 + sqrt(1/4.0 + 2.0*at2)
+    # Round it down to get what N range our 'at2' is from
+    N := floor((-1.0)/2.0 + sqrt(1.0/4.0 + 2.0*at2));
+    # we want our offset from this step, so that we can take the reverse one instead
+    offset := at2 - (N*(N+1))//2;
+    print("Offset", offset);
+    # then we can compute where we actually came from...
+    offset_reversed := N - offset;
+    actual_from := N + offset_reversed + 1;
+    f(actual_from)
+  )
+);
+
+(for (i <- start til start+length) yield f(i)) fold ($)

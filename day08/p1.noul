@@ -1,0 +1,15 @@
+
+seed := "rvjqnghc";
+start := 1239;
+length := 16;
+
+gen := seed;
+step := 1;
+while (gen.len < start + length + 1) (
+  idx := step - 1;
+  copy := gen[idx:idx+step];
+  gen $= copy.reverse;
+
+  step += 1;
+);
+print(gen[start-1 : start-1 + length]);
