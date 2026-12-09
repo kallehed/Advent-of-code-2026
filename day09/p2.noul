@@ -1,0 +1,179 @@
+grid := read().trim split "\n";
+
+# do fixed point iteration, iterate until nothing changes
+
+M := grid.len;
+N := grid[0].len;
+for (i <- 0 til M) grid[i] $= "#";
+grid append= "#" $* (N+1);
+
+while (true) (
+  changed := false;
+  for (i <- 0 til M) (
+    for (j <- 0 til N; if grid[i][j] == ".") (
+      # get all "avaliable" directions
+      av := [];
+      # left
+      if (j > 0 and ("7" != grid[i][j-1] != "|") and ("#" != grid[i][j-1] != "J"))
+        av append= [i,j-1];
+      # right
+      if (j < (N-1) and ("F" != grid[i][j+1] != "|") and ("#" != grid[i][j+1] != "L"))
+        av append= [i,j+1];
+      # up
+      if (i > 0 and ("-" != grid[i-1][j] != "L") and ("#" != grid[i-1][j] != "J"))
+        av append= [i-1,j];
+      # down
+      if (i < (M-1) and ("-" != grid[i+1][j] != "F") and ("#" != grid[i+1][j] != "7"))
+        av append= [i+1,j];
+
+      if (av.len == 2) (
+        #print(i,j, av, [[i,j+1], [i+1,j]]);
+        t := switch (av)
+          case [[literally i,literally j-1], [literally i,literally j+1]] -> "-"
+          case [[literally i,literally j-1], [literally i-1,literally j]] -> "J"
+          case [[literally i,literally j-1], [literally i+1,literally j]] -> "7"
+          case [[literally i,literally j+1], [literally i-1,literally j]] -> "L"
+          case [[literally i,literally j+1], [literally i+1,literally j]] -> "F"
+          case [[literally i-1,literally j], [literally i+1,literally j]] -> "|";
+        grid[i][j] = t;
+        changed = true;
+      ) else if (av.len >= 3) (
+        # but if two of them have something except "." at them, they must be connected
+        poss := [];
+        for (a <- 0 til (av.len - 1))
+          for (b <- a+1 til av.len) (
+            if (grid[av[a][0]][av[a][1]] != "." and grid[av[b][0]][av[b][1]] != ".") (
+              poss append= [av[a],av[b]];
+            )
+          );
+        #print("poss len", poss.len);
+        if (poss.len == 1) (
+          t2 := switch (poss[0])
+            case [[literally i,literally j-1], [literally i,literally j+1]] -> "-"
+            case [[literally i,literally j-1], [literally i-1,literally j]] -> "J"
+            case [[literally i,literally j-1], [literally i+1,literally j]] -> "7"
+            case [[literally i,literally j+1], [literally i-1,literally j]] -> "L"
+            case [[literally i,literally j+1], [literally i+1,literally j]] -> "F"
+            case [[literally i-1,literally j], [literally i+1,literally j]] -> "|";
+          grid[i][j] = t2;
+          changed = true;
+        );
+      );
+    );
+  );
+
+  if (not changed) break;
+);
+for (g <- grid) print(g);
+
+# one annoying thing, we could clear out an independent section correctly, but a previous one could have been configured wrongly; meaning  we have to redo the whole subsection again each time...
+# feels like soduku solving...
+# OK I looked at the output and it's filled with small self-contained sections that WANT to be brute forced (really!!)
+# We should try to find the a list of each set of reachable "."
+#
+# ideally we would always next set the one left with the least choices;  hmm
+
+# OOps I can't read, you have to make it into a whole big loop
+
+visited := {};
+needed := grid.flatten count (!="#");
+print("needed", needed);
+
+f := \[i,j],fro -> (
+  #print("visit", i,j);
+  #print(visited.len);
+  if ([i,j] in visited) (
+    print("already in visited", i, j, "length of visited", visited.len, "needed:", M*N);
+    if (visited.len >= needed) return true;
+    return false;
+  ) else (
+    visited[[i,j]] = null;
+    if (grid[i][j] == ".") (
+      # first solve
+      av := [];
+      # left
+      if (j > 0 and ("7" != grid[i][j-1] != "|") and ("#" != grid[i][j-1] != "J"))
+        av append= [i,j-1];
+      # right
+      if (j < (N-1) and ("F" != grid[i][j+1] != "|") and ("#" != grid[i][j+1] != "L"))
+        av append= [i,j+1];
+      # up
+      if (i > 0 and ("-" != grid[i-1][j] != "L") and ("#" != grid[i-1][j] != "J"))
+        av append= [i-1,j];
+      # down
+      if (i < (M-1) and ("-" != grid[i+1][j] != "F") and ("#" != grid[i+1][j] != "7"))
+        av append= [i+1,j];
+
+      choices := av.combinations(2) map \l -> switch (l)
+        case [[literally i,literally j-1], [literally i,literally j+1]] -> "-"
+        case [[literally i,literally j-1], [literally i-1,literally j]] -> "J"
+        case [[literally i,literally j-1], [literally i+1,literally j]] -> "7"
+        case [[literally i,literally j+1], [literally i-1,literally j]] -> "L"
+        case [[literally i,literally j+1], [literally i+1,literally j]] -> "F"
+        case [[literally i-1,literally j], [literally i+1,literally j]] -> "|";
+      choices = choices filter \c -> (
+        switch (c) 
+          case "|" -> (grid[i][j-1] != "L") and (grid[i][j-1] != "F") and (grid[i][j-1] != "-") and (grid[i][j+1] != "J") and (grid[i][j+1] != "7") and (grid[i][j+1] != "-")
+
+          case "-" -> (grid[i-1][j] != "7") and (grid[i-1][j] != "F") and (grid[i-1][j] != "|") and (grid[i+1][j] != "J") and (grid[i+1][j] != "L") and (grid[i+1][j] != "|")
+
+          case "F" -> (grid[i-1][j] != "7") and (grid[i-1][j] != "F") and (grid[i-1][j] != "|") and (grid[i][j-1] != "L") and (grid[i][j-1] != "F") and (grid[i][j-1] != "-")
+          case "7" -> (grid[i-1][j] != "7") and (grid[i-1][j] != "F") and (grid[i-1][j] != "|") and (grid[i][j+1] != "J") and (grid[i][j+1] != "7") and (grid[i][j+1] != "-")
+
+          case "L" -> (grid[i+1][j] != "J") and (grid[i+1][j] != "L") and (grid[i+1][j] != "|") and (grid[i][j-1] != "L") and (grid[i][j-1] != "F") and (grid[i][j-1] != "-")
+
+          case "J" -> (grid[i+1][j] != "J") and (grid[i+1][j] != "L") and (grid[i+1][j] != "|") and (grid[i][j+1] != "J") and (grid[i][j+1] != "7") and (grid[i][j+1] != "-")
+      );
+      for (c <- choices) (
+        grid[i][j] = c;
+        go := switch (grid[i][j])
+          case "|" -> [[i-1,j],[i+1,j]]
+          case "-" -> [[i,j-1], [i,j+1]]
+          case "F" -> [[i+1,j], [i,j+1]]
+          case "7" -> [[i+1,j], [i,j-1]]
+          case "L" -> [[i-1,j], [i,j+1]]
+          case "J" -> [[i-1,j],[i,j-1]];
+        gogo := if (go[0] != fro) go[0] else go[1];
+        if (f(gogo, [i,j])) return true;
+      );
+      grid[i][j] = ".";
+      remove visited[[i,j]];
+      return false;
+    ) else (
+      go := switch (grid[i][j])
+        case "|" -> [[i-1,j],[i+1,j]]
+        case "-" -> [[i,j-1], [i,j+1]]
+        case "F" -> [[i+1,j], [i,j+1]]
+        case "7" -> [[i+1,j], [i,j-1]]
+        case "L" -> [[i-1,j], [i,j+1]]
+        case "J" -> [[i-1,j],[i,j-1]];
+      gogo := if (go[0] != fro) go[0] else go[1];
+      res := f(gogo, [i,j]);
+      remove visited[[i,j]];
+      return res;
+    );
+  );
+);
+
+f([0,1],[0,1]);
+
+print("FIXED");
+for (g <- grid) print(g);
+
+
+total := 0;
+for (i <- 0 til M) 
+  for (j <- 0 til N) (
+    if ("#" != grid[i][j] != ".") (
+      base := switch (grid[i][j])
+        case "|" -> 2
+        case "-" -> 3
+        case "F" -> 5 
+        case "7" -> 7 
+        case "L" -> 11
+        case "J" -> 13;
+      total += base * (1 + (i + j*1000));
+    );
+
+  );
+total
