@@ -1,0 +1,92 @@
+blocks := read().trim split "\n\n" map \b -> b split "\n";
+DIRS := [[1,0],[-1,0],[0,1],[0,-1]];
+
+#worst_cases := [32];
+worst_cases := [300];
+
+block_sums := [];
+bi := -1;
+for (b <- blocks) (
+  bi += 1;
+  print(b);
+  b_total := 0;
+  ats := [];
+  goals := [];
+  for (j <- 0 til b[0].len) (
+    for (i <- 0 til b.len) (
+      if (b[i][j] == "@") (
+        ats append= [i,j];
+      );
+      if (b[i][j] == "S") (
+        goals append= [i,j];
+      );
+    );
+  );
+  # state is cartesian product of all the separate @ spaces
+  # but do A* algorithm to make it fast ???
+  # But I need a better heuristic .....
+  # map every position to DIST to "S" and use that as heuristic instead?
+  # walk from "S"
+  dist_to_S := [];
+  for (idx, [Si,Sj] <<- goals) (
+    # do BFS
+    dist_to_S append= {[[Si,Sj], 0]};
+    next := [[[Si,Sj], 0]];
+    while (next.len > 0) (
+      [[i,j], d] := next[0];
+      next = next[1:];
+      for ([di,dj] <- DIRS) (
+        new := [i+di, j+dj];
+        if (b[new[0]][new[1]] != "#" and (not (new in dist_to_S[-1]))) (
+          dist_to_S[-1][new] = d + 1;
+          next append= [new, d + 1];
+        );
+      );
+    );
+  );
+  print(dist_to_S[0]);
+
+
+  # holds [[[i,j],...], steps, heuristic]
+  # heuristic should be taxi-cab distance to goal + steps taken
+  # OR not, we could take the maximum taxi-cab distance, or we could take the maxium ACTUAL distsance, and try to reduce them all at once somehow.
+  next := [[[], 0, 0]];
+  for (i <- 0 til ats.len) (
+    next[0][0] append= ats[i];
+    next[0][2] += dist_to_S[i][ats[i]];
+  );
+  print("first heur:", next[0][2]);
+  visited := {};
+  min_dist := while (true) (
+    next = next sort_on \[a, k, c] -> c;
+    print("visiting", next[0]);
+    # take top
+    [posi, tsteps, theur] := next[0];
+    next = next[1:];
+    for ([di,dj] <- DIRS) (
+      nposi := posi map \[ti,tj] -> (pp := [ti+di, tj+dj]; if (b[pp[0]][pp[1]] == "#") [ti,tj] else pp);
+      if (nposi all \new -> b[new[0]][new[1]] == "S") (
+        break break tsteps+1;
+      );
+      if ((nposi all \new -> b[new[0]][new[1]] != "#") and not (nposi in visited)) (
+        visited[nposi] = null;
+        nheur := 0;
+        max_l := 0;
+        for (i <- 0 til nposi.len) (
+          max_l max= dist_to_S[i][nposi[i]];
+          #nheur += dist_to_S[i][nposi[i]];
+        );
+        #nheur = nheur//3; 
+        nheur += (tsteps + 1) + max_l*1;
+        if (tsteps+1 < worst_cases[bi])
+          next append= [nposi, tsteps+1, nheur];
+      );
+    );
+  );
+  print("got", min_dist);
+  b_total += min_dist;
+  block_sums append= b_total;
+  break;
+);
+
+block_sums.product

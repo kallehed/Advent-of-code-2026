@@ -1,0 +1,39 @@
+blocks := read().trim split "\n\n" map \b -> b split "\n";
+DIRS := [[1,0],[-1,0],[0,1],[0,-1]];
+
+block_sums := [];
+for (b <- blocks) (
+  print(b);
+  b_total := 0;
+  for (i <- 0 til b.len) (
+    for (j <- 0 til b[0].len) (
+      if (b[i][j] == "@") (
+        # do djikstra or whatever
+        # holds [[i,j], steps]
+        next := [[[i,j],0]];
+        visited := {};
+        min_dist := while (next.len > 0) (
+          next = next sort_on \[a, b] -> b;
+          # take top
+          [[ti,tj], tdist] := next[0];
+          next = next[1:];
+          for ([di,dj] <- DIRS) (
+            new := [ti+di, tj+dj];
+            if (b[new[0]][new[1]] == "S") (
+              break break tdist+1;
+            );
+            if (b[new[0]][new[1]] != "#" and not (new in visited)) (
+              visited[new] = null;
+              next append= [new, tdist+1];
+            );
+          );
+        );
+        print("got", min_dist);
+        b_total += min_dist;
+      );
+    );
+  );
+  block_sums append= b_total;
+);
+
+block_sums.product
