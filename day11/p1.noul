@@ -1,0 +1,17 @@
+
+print("fn main(){");
+print("let mut acc: i64 = 2026;");
+for (l <- read().trim split "\n") (
+  p := l split " ";
+  if (p.len > 5) (
+    print(p[5:] join " ", "{", p[0:5] join " ", ";}");
+  )
+  else (
+    print(p join " ", ";");
+  );
+);
+print("println!(\"{acc}\");");
+print("}");
+
+# compile command after piping to main.c
+# rustc -C opt-level=3 -C debuginfo=0 -C debug-assertions=no -C overflow-checks=no main.rs 

@@ -1,0 +1,33 @@
+
+lins := (read().trim split "\n");
+# return how many
+f := \v, i -> (
+  print("v i ", v, i);
+  if (i < 0) return 1;
+  l := lins[i];
+  p := l split " ";
+  if (p.len > 5) (
+    # first have case where this line changed nothing -- we have to see if this 'v' passed through the if
+    total := 0;
+    if ((p[7] == "<" and v >= p[8].int) or (p[7] == ">" and v <= p[8].int)) (
+      # then v could have passed through here
+      total += f(v, i-1);
+    );
+    # now check if there was a value that could be changed to 'v' and also passed the check
+    prev := 0;
+    if (p[3] == "+") prev = -(p[4].int - v)
+    else prev = p[2].int - v;
+    if ((p[7] == "<" and prev < p[8].int) or (p[7] == ">" and prev > p[8].int)) (
+      # prev passed
+      total += f(prev,i-1);
+    );
+    total
+  )
+  else (
+    if (p[3] == "+") v = v - p[4].int 
+    else v = p[2].int - v;
+    f(v, i-1)
+  )
+
+);
+f(2026, lins.len-1).print;
