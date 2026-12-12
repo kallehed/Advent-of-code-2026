@@ -1,0 +1,71 @@
+
+# holds name: [rec, mun]
+to_map := {};
+
+for ([title, rec, mun] <- read().trim split "\n\n\n" map \a -> a.trim split "\n\n") (
+  name := title[6];
+  to_map[name] = [rec split "\n",mun split "\n"]
+);
+
+# do bottom up dynamic programming, first do bottom level
+
+# for each map and level we should hold the ENTERS and their OUTPUTS and the STEPS needed
+# with coordinates relative to our current map
+m := [{}]; # index with level, starting with mundane 0, get a dictionary from 'name' to relevant input output relations in that map, which are a map from positions to [other_pos, steps]
+# except that we only need to look at 4 inputs for all 
+
+DIRS :=        [[0,-1],[-1,0],[0,1],[1,0]];
+start_poses := [[9,0], [0,9], [9, 18], [18,9]];
+
+for (name,[_,mun] <<- to_map) (
+  m[0][name] = {};
+  print("processing level 0", name);
+
+  for (start <- start_poses) (
+    m[0][name][DIRS[start_poses locate start]] = [];
+    nodes := [[start, 0]];
+    visited := {start};
+    while (nodes.len > 0) (
+      node, steps := nodes[0];
+      nodes = nodes[1:];
+      if ((node != start) and (node in start_poses)) ( # if other start pos
+        m[0][name][DIRS[start_poses locate start]] append= [DIRS[start_poses locate node], steps + 1];
+      );
+      nsteps := steps + 1;
+      for ([di,dj] <- DIRS) (
+        n := [node[0]+di, node[1] + dj];
+        if (n[0] >= 0 and n[0] < mun.len and n[1] >= 0 and n[1] < mun.len and mun[n[0]][n[1]] == "." and not (n in visited)) (
+          nodes append= [n, nsteps];
+          visited[n] = null;
+        );
+      );
+    );
+  );
+);
+for (level <- 1 to 9) (
+  m append= {};
+  for (name,[rec,_] <<- to_map) (
+    m[level][name] = {};
+    for (start <- start_poses) (
+      m[level][name][DIRS[start_poses locate start]] = [];
+      nodes := [[start,DIRS[start_poses locate start], 0]];
+      visited := {start};
+      while (nodes.len > 0) (
+        node, fro, steps := nodes[0];
+        nodes = nodes[1:];
+        if ((node != start) and (node in start_poses)) (
+          m[level][name][DIRS[start_poses locate start]] append= [DIRS[start_poses locate node], steps + ((m[level-1][rec[node[0]][node[1]]][fro] filter \[d,n] -> d==DIRS[start_poses locate node]).first then second) ];
+        );
+        are_on := rec[node[0]][node[1]];
+        for (fromfrom, dirs <<- m[level-1][are_on]; if fromfrom == fro; [[di,dj], needed] <- dirs) (
+          n := [node[0]+di, node[1] + dj];
+          if (n[0] >= 0 and n[0] < rec.len and n[1] >= 0 and n[1] < rec.len and not (n in visited)) (
+            nodes append= [n, [-di,-dj], steps + needed];
+            visited[n] = null;
+          );
+        );
+      );
+    );
+  );
+);
+m[9]["T"][[0,-1]] # do minus 1 to get sol
